@@ -1,0 +1,383 @@
+.payment-container {
+  max-width: 48rem; /* max-w-3xl */
+  margin-left: auto;
+  margin-right: auto;
+  padding: 3rem var(--space-4); /* py-12 */
+  width: 100%;
+}
+
+.payment-header {
+  text-align: center;
+  margin-bottom: var(--space-8);
+}
+
+.payment-title {
+  font-size: 1.875rem; /* text-3xl */
+  font-weight: 800;
+  color: var(--gray-900);
+}
+
+.payment-card {
+  background-color: var(--white);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--gray-100);
+  overflow: hidden;
+}
+
+.amount-display {
+  background-color: var(--gray-50);
+  padding: var(--space-6);
+  border-bottom: 1px solid var(--gray-200);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.amount-label {
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--gray-500);
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.amount-value {
+  font-size: 2.25rem; /* text-4xl */
+  font-weight: 800;
+  color: var(--gray-900);
+}
+
+.payment-form-body {
+  padding: var(--space-6);
+}
+
+@media (min-width: 768px) {
+  .payment-form-body {
+    padding: var(--space-8);
+  }
+}
+
+.payment-methods-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-bottom: var(--space-8);
+}
+
+.payment-method-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-xl);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.payment-method-option:hover {
+  border-color: var(--primary-light);
+  background-color: var(--gray-50);
+}
+
+.payment-method-option.active {
+  border-color: var(--primary);
+  background-color: rgba(220, 38, 38, 0.05); /* bg-red-50/50 */
+  box-shadow: var(--shadow-sm);
+}
+
+.method-info {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.method-icon {
+  color: var(--gray-700);
+}
+
+.payment-method-option.active .method-icon {
+  color: var(--primary);
+}
+
+.method-name {
+  font-weight: 600;
+  color: var(--gray-900);
+}
+
+.payment-details-form {
+  background-color: var(--gray-50);
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--gray-200);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-bottom: var(--space-8);
+  /* Simple animation for appearance */
+  animation: slideDown 0.3s ease-out;
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.pay-btn {
+  width: 100%;
+  background-color: var(--primary);
+  color: var(--white);
+  font-weight: 700;
+  padding: 1rem;
+  border-radius: var(--radius-xl);
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  transition: var(--transition);
+  box-shadow: 0 10px 15px -3px rgba(220, 38, 38, 0.3);
+}
+
+.pay-btn:hover:not(:disabled) {
+  background-color: var(--primary-hover);
+}
+
+.pay-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.secured-footer {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--gray-500);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  margin-top: var(--space-4);
+}
+
+/* Saved Card Selector Styles */
+.saved-cards-selector {
+  margin-bottom: 2rem;
+}
+
+.saved-card-option {
+  display: flex;
+  align-items: center;
+  padding: 1rem;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background-color: var(--white);
+  margin-bottom: 0.75rem;
+}
+
+.saved-card-option:hover {
+  border-color: var(--primary-hover);
+  background-color: var(--gray-50);
+}
+
+.saved-card-option.active {
+  border-color: var(--primary);
+  background-color: var(--primary-light);
+  border-width: 2px;
+}
+
+/* Payment Processing Overlay */
+.payment-processing-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(8px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.processing-card {
+  background-color: var(--white);
+  border-radius: var(--radius-2xl);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+  padding: 3rem;
+  width: 100%;
+  max-width: 28rem;
+  text-align: center;
+  border: 1px solid var(--gray-100);
+}
+
+.processing-vault-icon {
+  width: 5rem;
+  height: 5rem;
+  background-color: var(--primary-light);
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1.5rem;
+}
+
+.animate-bounce-slow {
+  animation: bounce 2s infinite ease-in-out;
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(-5%); }
+  50% { transform: translateY(0); }
+}
+
+.processing-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--gray-900);
+  margin-bottom: 2rem;
+}
+
+.processing-progress-container {
+  height: 0.5rem;
+  background-color: var(--gray-100);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  margin-bottom: 1rem;
+}
+
+.processing-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary) 0%, var(--primary-hover) 100%);
+  transition: width 0.5s ease-out;
+}
+
+.processing-step-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--gray-600);
+  margin-bottom: 2rem;
+}
+
+.processing-security-badges {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+}
+
+.badge-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--gray-400);
+}
+
+/* --- Save Payment Method Premium Design --- */
+
+.save-method-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.25rem;
+  background-color: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-xl);
+  margin-top: 1rem;
+  transition: all 0.3s ease;
+}
+
+.save-method-wrapper:hover {
+  border-color: var(--primary-light);
+  background-color: #fffafa;
+}
+
+.save-method-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.save-method-label {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--gray-900);
+}
+
+.save-method-desc {
+  font-size: 0.75rem;
+  color: var(--gray-500);
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.secure-badge-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background-color: #f0fdf4; /* green-50 */
+  color: #16a34a; /* green-600 */
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-full);
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+/* Modern Toggle Switch */
+.modern-toggle {
+  position: relative;
+  display: inline-block;
+  width: 3.25rem;
+  height: 1.75rem;
+}
+
+.modern-toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: var(--gray-200);
+  transition: .4s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 34px;
+}
+
+.toggle-slider:before {
+  position: absolute;
+  content: "";
+  height: 1.25rem;
+  width: 1.25rem;
+  left: 0.25rem;
+  bottom: 0.25rem;
+  background-color: white;
+  transition: .4s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 50%;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+input:checked + .toggle-slider {
+  background-color: var(--primary);
+}
+
+input:focus + .toggle-slider {
+  box-shadow: 0 0 1px var(--primary);
+}
+
+input:checked + .toggle-slider:before {
+  transform: translateX(1.5rem);
+}

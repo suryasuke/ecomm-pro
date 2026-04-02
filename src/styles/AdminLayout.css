@@ -1,0 +1,120 @@
+.admin-layout {
+  display: flex;
+  height: 100vh;
+  background-color: var(--gray-50);
+  overflow: hidden;
+}
+
+.admin-sidebar {
+  width: 16rem; /* w-64 */
+  background-color: var(--gray-900);
+  color: var(--white);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  border-right: 1px solid var(--gray-800);
+}
+
+.sidebar-header {
+  height: 4rem;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-6);
+  background-color: #030712; /* gray-950 */
+  border-bottom: 1px solid var(--gray-800);
+}
+
+.sidebar-logo-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--primary);
+  margin-right: var(--space-2);
+}
+
+.sidebar-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.sidebar-nav {
+  flex: 1;
+  padding: var(--space-6) var(--space-4);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.admin-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: var(--transition);
+  color: var(--gray-400);
+}
+
+.admin-nav-item:hover {
+  color: var(--white);
+  background-color: var(--gray-800);
+}
+
+.admin-nav-item.active {
+  background-color: var(--primary);
+  color: var(--white);
+}
+
+.sidebar-footer {
+  padding: var(--space-4);
+  border-top: 1px solid var(--gray-800);
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sidebar-footer-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  width: 100%;
+  border-radius: var(--radius-lg);
+  font-size: 0.875rem;
+  font-weight: 500;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.sidebar-footer-btn.store {
+  color: var(--gray-400);
+}
+
+.sidebar-footer-btn.store:hover {
+  color: var(--white);
+  background-color: var(--gray-800);
+}
+
+.sidebar-footer-btn.logout {
+  color: #f87171; /* red-400 */
+}
+
+.sidebar-footer-btn.logout:hover {
+  color: #fca5a5; /* red-300 */
+  background-color: var(--gray-800);
+}
+
+.admin-main {
+  flex: 1;
+  overflow-y: auto;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
