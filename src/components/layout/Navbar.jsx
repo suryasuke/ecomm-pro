@@ -120,9 +120,9 @@ export const Navbar = () => {
         <div className="mobile-menu">
           <div className="mobile-menu-content">
             <SearchBar mobile />
-            <Link to="/" className="mobile-nav-link">Home</Link>
-            <Link to="/products" className="mobile-nav-link">All Products</Link>
-            <Link to="/wishlist" className="mobile-nav-link flex justify-between">
+            <Link to="/" onClick={() => setIsMenuOpen(false)} className="mobile-nav-link">Home</Link>
+            <Link to="/products" onClick={() => setIsMenuOpen(false)} className="mobile-nav-link">All Products</Link>
+            <Link to="/wishlist" onClick={() => setIsMenuOpen(false)} className="mobile-nav-link flex justify-between">
               Wishlist <Heart className="w-4 h-4" />
             </Link>
             
@@ -138,7 +138,7 @@ export const Navbar = () => {
                       <p className="mobile-user-email">{user?.email}</p>
                     </div>
                   </div>
-                  <Link to="/profile" className="mobile-nav-link">My Profile</Link>
+                  <Link to="/profile" onClick={() => setIsMenuOpen(false)} className="mobile-nav-link">My Profile</Link>
                   {user?.role === 'admin' && (
                     <Link to="/admin" onClick={() => setIsMenuOpen(false)} className="mobile-nav-link mobile-admin-btn">
                       Admin Panel
@@ -150,7 +150,7 @@ export const Navbar = () => {
                 </>
               ) : (
                 <>
-                  <Link to="/login" className="mobile-nav-link">
+                  <Link to="/login" onClick={() => setIsMenuOpen(false)} className="mobile-nav-link">
                     Login / Register
                   </Link>
                   <Link to="/admin" onClick={() => setIsMenuOpen(false)} className="mobile-nav-link mobile-admin-btn">

@@ -1,4 +1,13 @@
 :root {
+  /* Breakpoints */
+  --mobile: 480px;
+  --tablet: 768px;
+  --desktop: 1024px;
+  --wide: 1280px;
+
+  /* Max Widths */
+  --max-width: 1280px;
+
   /* Colors - Red Theme */
   --primary: #dc2626;         /* red-600 */
   --primary-hover: #b91c1c;   /* red-700 */
@@ -93,8 +102,36 @@ body {
   max-width: var(--max-width);
   margin-left: auto;
   margin-right: auto;
-  padding: 0 var(--space-8);
+  padding: 0 var(--space-4);
   width: 100%;
+}
+
+@media (min-width: 768px) {
+  .container {
+    padding: 0 var(--space-8);
+  }
+}
+
+/* Visibility Utilities */
+.hidden { display: none !important; }
+
+@media (max-width: 767px) {
+  .hidden-mobile { display: none !important; }
+}
+
+@media (min-width: 768px) {
+  .hidden-desktop { display: none !important; }
+}
+
+/* Base Responsive Typography */
+html {
+  font-size: 14px;
+}
+
+@media (min-width: 768px) {
+  html {
+    font-size: 16px;
+  }
 }
 
 .btn {

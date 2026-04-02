@@ -20,6 +20,7 @@ export const ProductListing = () => {
   const [sortParam, setSortParam] = useState('featured');
   const [maxPrice, setMaxPrice] = useState(1000); // Max allowed price filter
   const [currentPage, setCurrentPage] = useState(1);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const itemsPerPage = 6;
 
   // Handle redirect messages (e.g. from ProtectedRoute)
@@ -96,11 +97,17 @@ export const ProductListing = () => {
 
       <div className="listing-layout">
         {/* Sidebar Filters */}
-        <div className="sidebar-filters">
+        <div className={`sidebar-filters ${isFilterOpen ? 'active' : ''}`}>
           <div className="filter-card">
             <div className="filter-header">
               <Filter className="w-5 h-5 text-red-600" />
               <span>Filters</span>
+              <button 
+                className="filter-close-btn hidden-desktop"
+                onClick={() => setIsFilterOpen(false)}
+              >
+                &times;
+              </button>
             </div>
             
             <h3 className="filter-title">Categories</h3>
@@ -151,10 +158,18 @@ export const ProductListing = () => {
         <div className="listing-main">
           {/* Toolbar */}
           <div className="toolbar">
-            <p className="results-count">
-              Showing <span>{filteredAndSortedProducts.length}</span> results
-              {activeCategory !== 'All' && <span> for "<span>{activeCategory}</span>"</span>}
-            </p>
+            <div className="toolbar-left">
+              <button 
+                className="mobile-filter-toggle btn-ghost hidden-desktop"
+                onClick={() => setIsFilterOpen(true)}
+              >
+                <Filter className="w-4 h-4" /> Filters
+              </button>
+              <p className="results-count">
+                Showing <span>{filteredAndSortedProducts.length}</span> results
+                {activeCategory !== 'All' && <span className="hidden-mobile"> for "<span>{activeCategory}</span>"</span>}
+              </p>
+            </div>
 
             <div className="sort-wrapper">
               <label className="sort-label"><SlidersHorizontal className="w-4 h-4" /> Sort by:</label>
