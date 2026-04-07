@@ -113,9 +113,9 @@ export const ProductDetails = () => {
           </div>
 
           <div className="price-display">
-            <span className="current-price-large">${product.price.toFixed(2)}</span>
+            <span className="current-price-large">₹{product.price.toFixed(2)}</span>
             {product.originalPrice && (
-              <span className="original-price-large">${product.originalPrice.toFixed(2)}</span>
+              <span className="original-price-large">₹{product.originalPrice.toFixed(2)}</span>
             )}
           </div>
 

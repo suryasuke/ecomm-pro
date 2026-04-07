@@ -9,15 +9,24 @@ import mongoose from 'mongoose';
 import Product from './models/Product.js';
 import User from './models/User.js';
 import Order from './models/Order.js';
+import twilio from 'twilio';
+import multer from 'multer';
+import fs from 'fs-extra';
 
 dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-mongoose.connect(process.env.MONGODB_URI)
+mongoose.connect(process.env.MONGODB_URI, {
+    family: 4, // Force IPv4 to avoid common IPv6 resolution issues
+    serverSelectionTimeoutMS: 5000 
+})
     .then(() => console.log('✔ Connected to MongoDB'))
-    .catch(err => console.error('✘ MongoDB Connection Error:', err));
+    .catch(err => {
+        console.error('✘ MongoDB Connection Error:', err.message);
+        console.log('TIP: Check if your IP is whitelisted in MongoDB Atlas (Access from anywhere: 0.0.0.0/0)');
+    });
 
 process.on('unhandledRejection', (reason, promise) => {
     console.error('✘ Unhandled Rejection at:', promise, 'reason:', reason);
@@ -30,8 +39,26 @@ process.on('uncaughtException', (err) => {
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Twilio Client
+const twilioClient = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
+
+// Multer Storage Configuration
+const storage = multer.diskStorage({
+    destination: (req, file, cb) => {
+        const dir = 'uploads/profile';
+        fs.ensureDirSync(dir);
+        cb(null, dir);
+    },
+    filename: (req, file, cb) => {
+        const cleanName = file.originalname.replace(/\s+/g, '_');
+        cb(null, Date.now() + '-' + cleanName);
+    }
+});
+const upload = multer({ storage });
+
 app.use(cors());
 app.use(bodyParser.json());
+app.use('/uploads', express.static('uploads'));
 
 const transporter = nodemailer.createTransport({
     host: 'smtp.gmail.com',
@@ -40,6 +67,9 @@ const transporter = nodemailer.createTransport({
     auth: {
         user: process.env.GMAIL_USER,
         pass: process.env.GMAIL_PASS
+    },
+    tls: {
+        rejectUnauthorized: false
     }
 });
 
@@ -79,6 +109,17 @@ app.post('/api/products', async (req, res) => {
     }
 });
 
+app.put('/api/products/:id', async (req, res) => {
+    const { id } = req.params;
+    try {
+        const updatedProduct = await Product.findOneAndUpdate({ id }, req.body, { new: true });
+        if (!updatedProduct) return res.status(404).json({ message: "Product not found" });
+        res.json(updatedProduct);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
 app.delete('/api/products/:id', async (req, res) => {
     const { id } = req.params;
     try {
@@ -96,6 +137,34 @@ app.get('/api/users', async (req, res) => {
     try {
         const users = await User.find({}, '-password');
         res.json(users);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+app.post('/api/users', async (req, res) => {
+    try {
+        const newUser = new User({
+            ...req.body,
+            id: 'u' + Date.now(),
+            status: req.body.status || 'Active',
+            role: req.body.role || 'user'
+        });
+        await newUser.save();
+        const { password: _, ...userWithoutPassword } = newUser.toObject();
+        res.status(201).json(userWithoutPassword);
+    } catch (error) {
+        res.status(400).json({ message: error.message });
+    }
+});
+
+app.put('/api/users/:id', async (req, res) => {
+    const { id } = req.params;
+    try {
+        const updatedUser = await User.findOneAndUpdate({ id }, req.body, { new: true });
+        if (!updatedUser) return res.status(404).json({ message: "User not found" });
+        const { password, ...userWithoutPassword } = updatedUser.toObject();
+        res.json(userWithoutPassword);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -152,11 +221,91 @@ app.post('/api/login', async (req, res) => {
     }
 });
 
+// Profile Update Route
+app.put('/api/profile/update', async (req, res) => {
+    const { email, ...updates } = req.body;
+    try {
+        const user = await User.findOneAndUpdate({ email }, updates, { new: true });
+        if (!user) return res.status(404).json({ message: "User not found" });
+        const { password, ...userWithoutPassword } = user.toObject();
+        res.json(userWithoutPassword);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// Profile Image Upload Route
+app.post('/api/profile/upload-image', upload.single('image'), async (req, res) => {
+    const { email } = req.body;
+    try {
+        if (!req.file) return res.status(400).json({ message: "No file uploaded" });
+        const imageUrl = `http://localhost:5000/uploads/profile/${req.file.filename}`;
+        const user = await User.findOneAndUpdate({ email }, { profileImage: imageUrl }, { new: true });
+        res.json({ imageUrl, user });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// OTP System
+const otpStore = {};
+
+app.post('/api/otp/send', async (req, res) => {
+    const { phone, type } = req.body; // type: 'sms' or 'whatsapp'
+    try {
+        const code = Math.floor(100000 + Math.random() * 900000).toString();
+        otpStore[phone] = { code, expires: Date.now() + 300000 };
+
+        const messageBody = `Your STORE. verification code is: ${code}. Valid for 5 minutes.`;
+        
+        if (type === 'whatsapp') {
+            await twilioClient.messages.create({
+                body: messageBody,
+                from: `whatsapp:${process.env.TWILIO_WHATSAPP_NUMBER}`,
+                to: `whatsapp:${phone}`
+            });
+        } else {
+            await twilioClient.messages.create({
+                body: messageBody,
+                from: process.env.TWILIO_PHONE_NUMBER,
+                to: phone
+            });
+        }
+
+        res.json({ message: "OTP sent successfully" });
+    } catch (error) {
+        console.error("Twilio Error:", error);
+        res.status(500).json({ message: "Failed to send OTP. Check your Twilio configuration." });
+    }
+});
+
+app.post('/api/otp/verify', async (req, res) => {
+    const { phone, code, email } = req.body;
+    const record = otpStore[phone];
+
+    if (!record || record.code !== code || Date.now() > record.expires) {
+        return res.status(400).json({ message: "Invalid or expired OTP" });
+    }
+
+    try {
+        const user = await User.findOneAndUpdate(
+            { email }, 
+            { phone, isPhoneVerified: true }, 
+            { new: true }
+        );
+        delete otpStore[phone];
+        res.json({ message: "Phone verified successfully", user });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
 app.post('/api/orders', async (req, res) => {
     try {
         const newOrder = new Order({
             ...req.body,
             orderId: req.body.orderId || 'ORD-' + Date.now(),
+            items: req.body.items || [], // Save items array
             date: new Date().toISOString(),
             status: 'Completed'
         });
@@ -182,7 +331,7 @@ app.post('/api/orders', async (req, res) => {
                             <p style="margin: 5px 0 15px; font-weight: 600; font-size: 18px; color: #dc2626;">${newOrder.orderId}</p>
                             
                             <div style="border-top: 1px solid #e2e8f0; padding-top: 15px;">
-                                <p style="margin: 0; font-size: 14px; color: #64748b;">Total Amount: <span style="color: #0f172a; font-weight: 600;">$${newOrder.totalAmount}</span></p>
+                                <p style="margin: 0; font-size: 14px; color: #64748b;">Total Amount: <span style="color: #0f172a; font-weight: 600;">&#8377;${newOrder.totalAmount}</span></p>
                                 <p style="margin: 5px 0 0; font-size: 14px; color: #64748b;">Items: <span style="color: #0f172a; font-weight: 600;">${newOrder.itemsCount} Items</span></p>
                             </div>
                         </div>
@@ -211,11 +360,10 @@ app.post('/api/orders', async (req, res) => {
 app.get('/api/orders', async (req, res) => {
     const { email } = req.query;
     try {
-        let query = {};
-        if (email) {
-            query = { email };
+        if (!email || email === 'undefined' || email === 'null' || email === '') {
+            return res.json([]); // Return empty array to prevent ghost orders
         }
-        const orders = await Order.find(query);
+        const orders = await Order.find({ email });
         res.json(orders);
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -294,66 +442,99 @@ app.post('/api/reset-password', async (req, res) => {
 });
 
 app.post('/api/chat', async (req, res) => {
-    const { message, history } = req.body;
+    const { message, history = [] } = req.body;
     try {
         const products = await Product.find({});
         const productsContext = products.map(p =>
-            `${p.name} (${p.category}): $${p.price}. ${p.description.slice(0, 50)}...`
+            `${p.name} (${p.category}): \u20b9${p.price}. ${p.description.slice(0, 80)}`
         ).join('\n');
 
-        const systemPrompt = `You are the AI Assistant for "STORE.", a modern e-commerce platform. 
-        Use the following product list to help users. If they ask about a product we have, give details. 
-        If we don't have it, suggest something similar or say we don't carry it.
-        Keep answers concise, professional, and friendly.
-        
-        Current Products:
-        ${productsContext}
-        
-        Store Info: We offer free shipping over $50, 30-day returns, and 24/7 support.`;
+        const systemInstruction = `You are a helpful, friendly AI shopping assistant for "STORE.", a modern Indian e-commerce platform.
+Use the product list below to answer questions. If they ask about a product we have, give details. If we don't carry it, suggest something similar.
+Keep your answers concise, warm, and professional. Always format prices with the ₹ symbol.
+
+Available Products:
+${productsContext}
+
+Store Policies: Free shipping on orders over ₹50. 30-day hassle-free returns. 24/7 support.`;
 
         if (!process.env.GEMINI_API_KEY) {
-            console.log("◇ GEMINI_API_KEY missing - Using Mock AI response");
+            console.log("◇ GEMINI_API_KEY missing - Using mock response");
             return res.json({
-                response: "I'm currently in 'Demo Mode' because the API key isn't set, but I can see our " + products.length + " products! How can I help you navigate STORE. today?"
+                response: `I'm in Demo Mode (no API key set), but I can see ${products.length} products in the store! How can I help you today?`
             });
         }
 
+        // Build a clean, alternating user/model history for Gemini
+        // Skip any initial assistant messages (greeting) that have no prior user turn
+        const conversationHistory = [];
+        let foundFirstUser = false;
+        for (const msg of history) {
+            if (msg.role === 'user') {
+                foundFirstUser = true;
+                conversationHistory.push({ role: 'user', parts: [{ text: msg.text }] });
+            } else if (msg.role === 'assistant' && foundFirstUser) {
+                conversationHistory.push({ role: 'model', parts: [{ text: msg.text }] });
+            }
+        }
+        // Always end with the current user message
+        conversationHistory.push({ role: 'user', parts: [{ text: message }] });
+
         try {
-            const model = 'gemini-2.0-flash';
+            const model = 'gemini-2.5-flash';
             const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`;
 
+            const payload = {
+                systemInstruction: {
+                    parts: [{ text: systemInstruction }]
+                },
+                contents: conversationHistory,
+                generationConfig: {
+                    temperature: 0.7,
+                    maxOutputTokens: 512
+                }
+            };
+
+            console.log("→ Sending to Gemini, turns:", conversationHistory.length);
             const response = await fetch(apiUrl, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    contents: [
-                        { role: 'user', parts: [{ text: systemPrompt }] },
-                        ...history.map(msg => ({
-                            role: msg.role === 'user' ? 'user' : 'model',
-                            parts: [{ text: msg.text }]
-                        })),
-                        { role: 'user', parts: [{ text: message }] }
-                    ]
-                })
+                body: JSON.stringify(payload)
             });
 
             const result = await response.json();
 
             if (!response.ok) {
                 console.error(`✘ Gemini API Error (${response.status}):`, JSON.stringify(result, null, 2));
-                throw new Error(`Gemini API returned ${response.status}`);
+                throw new Error(`Gemini API returned status ${response.status}: ${result?.error?.message || 'Unknown error'}`);
             }
 
-            const aiResponse = result.candidates?.[0]?.content?.parts?.[0]?.text || "I'm sorry, I couldn't process that. Can you try again?";
-            console.log("✔ AI Response Received");
-            res.json({ response: aiResponse });
+            const aiText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!aiText) {
+                console.error("✘ Empty Gemini response:", JSON.stringify(result, null, 2));
+                throw new Error("Empty response from Gemini");
+            }
+
+            console.log("✔ Gemini response received successfully");
+            res.json({ response: aiText });
+
         } catch (error) {
-            console.error("✘ AI Chat Internal Error:", error.message);
-            res.status(500).json({ response: "I'm having trouble connecting to the AI right now. Please check your API key in .env!" });
+            console.error("✘ Gemini call failed:", error.message);
+            const isQuota = error.message.includes('429') || error.message.includes('quota');
+            const isKey = error.message.includes('400') || error.message.includes('API_KEY') || error.message.includes('INVALID');
+            let fallback;
+            if (isQuota) {
+                fallback = "I'm getting a lot of requests right now! Please wait a moment and try again.";
+            } else if (isKey) {
+                fallback = "There's a configuration issue with my AI backend. Please check the GEMINI_API_KEY in the server .env file.";
+            } else {
+                fallback = "I'm having a brief connection issue. Please try again in a moment!";
+            }
+            res.json({ response: fallback });
         }
     } catch (error) {
         console.error("Chat route error:", error);
-        res.status(500).json({ response: "Internal server error" });
+        res.status(500).json({ response: "Internal server error. Please try again." });
     }
 });
 

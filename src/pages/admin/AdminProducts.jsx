@@ -85,7 +85,7 @@ export const AdminProducts = () => {
                       {product.category}
                     </span>
                   </td>
-                  <td style={{ fontWeight: 700, color: 'var(--gray-900)' }}>${product.price.toFixed(2)}</td>
+                  <td style={{ fontWeight: 700, color: 'var(--gray-900)' }}>₹{product.price.toFixed(2)}</td>
                   <td>
                     <span className={product.stock > 0 ? "admin-badge success" : "admin-badge error"}>
                       {product.stock > 0 ? `${product.stock} in stock` : 'Out of Stock'}

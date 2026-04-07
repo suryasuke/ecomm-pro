@@ -60,7 +60,7 @@ export const AdminDashboard = () => {
           </div>
           <div>
             <p className="stat-label">Total Revenue</p>
-            <h3 className="stat-value">$24,500</h3>
+            <h3 className="stat-value">₹24,500</h3>
           </div>
         </div>
 
@@ -106,7 +106,7 @@ export const AdminDashboard = () => {
                 <Line type="monotone" dataKey="revenue" stroke="#dc2626" strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 6 }} />
                 <CartesianGrid stroke="#f3f4f6" strokeDasharray="5 5" vertical={false} />
                 <XAxis dataKey="name" stroke="#9ca3af" tick={{ fill: '#6b7280' }} axisLine={false} tickLine={false} />
-                <YAxis stroke="#9ca3af" tick={{ fill: '#6b7280' }} axisLine={false} tickLine={false} tickFormatter={(val) => `$${val}`} />
+                <YAxis stroke="#9ca3af" tick={{ fill: '#6b7280' }} axisLine={false} tickLine={false} tickFormatter={(val) => `₹${val}`} />
                 <Tooltip 
                   contentStyle={{ backgroundColor: '#111827', borderColor: 'transparent', borderRadius: '8px', color: '#fff' }}
                   itemStyle={{ color: '#fff' }}

@@ -40,7 +40,7 @@ export const CartItem = ({ item }) => {
             </Link>
           </div>
           <div className="cart-item-price-trash">
-            <span className="cart-item-price">${(product.price * quantity).toFixed(2)}</span>
+            <span className="cart-item-price">₹{(product.price * quantity).toFixed(2)}</span>
             <button 
               onClick={() => removeFromCart(product.id)}
               className="btn-trash"
@@ -68,7 +68,7 @@ export const CartItem = ({ item }) => {
             >+</button>
           </div>
           <div className="unit-price">
-            ${product.price.toFixed(2)} each
+            ₹{product.price.toFixed(2)} each
           </div>
         </div>
       </div>

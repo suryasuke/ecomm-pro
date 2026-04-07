@@ -54,8 +54,21 @@ export const AdminProvider = ({ children }) => {
   };
 
   const updateProduct = async (id, updatedData) => {
-    // For now, update local state as simple mock
-    setProducts(prev => prev.map(p => p.id === id ? { ...p, ...updatedData } : p));
+    try {
+      const response = await fetch(`${API_URL}/products/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedData)
+      });
+      if (response.ok) {
+        const updatedProduct = await response.json();
+        setProducts(prev => prev.map(p => p.id === id ? updatedProduct : p));
+        return true;
+      }
+    } catch (error) {
+      console.error('Error updating product', error);
+    }
+    return false;
   };
 
   const deleteProduct = async (id) => {
@@ -74,14 +87,40 @@ export const AdminProvider = ({ children }) => {
   };
 
   // --- User Methods ---
-  const addUser = (user) => {
-    // Simplified for now
-    const newUser = { ...user, id: 'u' + Date.now() };
-    setUsers(prev => [newUser, ...prev]);
+  const addUser = async (user) => {
+    try {
+      const response = await fetch(`${API_URL}/users`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(user)
+      });
+      if (response.ok) {
+        const newUser = await response.json();
+        setUsers(prev => [newUser, ...prev]);
+        return true;
+      }
+    } catch (error) {
+      console.error('Error adding user', error);
+    }
+    return false;
   };
 
-  const updateUser = (id, updatedData) => {
-    setUsers(prev => prev.map(u => u.id === id ? { ...u, ...updatedData } : u));
+  const updateUser = async (id, updatedData) => {
+    try {
+      const response = await fetch(`${API_URL}/users/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedData)
+      });
+      if (response.ok) {
+        const updatedUser = await response.json();
+        setUsers(prev => prev.map(u => u.id === id ? updatedUser : u));
+        return true;
+      }
+    } catch (error) {
+      console.error('Error updating user', error);
+    }
+    return false;
   };
 
   const deleteUser = async (id) => {

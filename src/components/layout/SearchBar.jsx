@@ -109,7 +109,7 @@ export const SearchBar = ({ mobile }) => {
                       <p className="search-result-name font-semibold text-gray-900 truncate">{product.name}</p>
                       <p className="search-result-cat text-xs text-gray-500">{product.category}</p>
                     </div>
-                    <span className="search-result-price font-bold text-primary">${product.price.toFixed(2)}</span>
+                    <span className="search-result-price font-bold text-primary">₹{product.price.toFixed(2)}</span>
                   </button>
                 </li>
               ))}

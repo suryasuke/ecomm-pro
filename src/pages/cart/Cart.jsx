@@ -133,25 +133,25 @@ export const Cart = () => {
               
               <div className="summary-row">
                 <span>Subtotal</span>
-                <span>${totalPrice.toFixed(2)}</span>
+                <span>₹{totalPrice.toFixed(2)}</span>
               </div>
               <div className="summary-row">
                 <span>Estimated Tax (8%)</span>
-                <span>${tax.toFixed(2)}</span>
+                <span>₹{tax.toFixed(2)}</span>
               </div>
               <div className="summary-row">
                 <span>Shipping</span>
                 {shipping === 0 ? (
                   <span className="shipping-free">Free</span>
                 ) : (
-                  <span>${shipping.toFixed(2)}</span>
+                  <span>₹{shipping.toFixed(2)}</span>
                 )}
               </div>
 
               <div className="summary-total-section">
                 <div className="total-row">
                   <span className="total-label">Total Amount</span>
-                  <span className="total-value">${grandTotal.toFixed(2)}</span>
+                  <span className="total-value">₹{grandTotal.toFixed(2)}</span>
                 </div>
                 <p style={{ color: 'var(--gray-500)', fontSize: '0.75rem', textAlign: 'right', marginTop: '0.25rem' }}>Including all taxes & duties</p>
               </div>

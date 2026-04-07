@@ -92,11 +92,11 @@ export const ProductCard = ({ product }) => {
           <div className="price-container">
             {product.originalPrice && (
               <span className="original-price">
-                ${product.originalPrice.toFixed(2)}
+                ₹{product.originalPrice.toFixed(2)}
               </span>
             )}
             <span className="current-price">
-              ${product.price.toFixed(2)}
+              ₹{product.price.toFixed(2)}
             </span>
           </div>
           

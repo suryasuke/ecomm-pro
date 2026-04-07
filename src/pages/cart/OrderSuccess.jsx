@@ -103,7 +103,7 @@ export const OrderSuccess = () => {
             </div>
             <div className="summary-item">
               <p className="summary-label">Total</p>
-              <p className="summary-value text-primary">${totalAmount.toFixed(2)}</p>
+              <p className="summary-value text-primary">₹{totalAmount.toFixed(2)}</p>
             </div>
           </div>
         </div>

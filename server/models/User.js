@@ -7,6 +7,14 @@ const userSchema = new mongoose.Schema({
   role: { type: String, default: 'user' },
   status: { type: String, default: 'Active' },
   password: { type: String, required: true },
+  phone: { type: String, default: null },
+  isPhoneVerified: { type: Boolean, default: false },
+  profileImage: { type: String, default: null },
+  dob: { type: String, default: null },
+  gender: { type: String, default: null },
+  bio: { type: String, default: null },
+  alternateEmail: { type: String, default: null },
+  addresses: { type: [Object], default: [] }, // Array of address objects
   paymentMethods: { type: [Object], default: [] }
 }, { timestamps: true });
 

@@ -83,7 +83,7 @@ export const Wishlist = () => {
                   </h3>
                 </Link>
                 <div className="wishlist-card-footer">
-                  <span className="wishlist-card-price">${product.price.toFixed(2)}</span>
+                  <span className="wishlist-card-price">₹{product.price.toFixed(2)}</span>
                   <button 
                     onClick={() => handleMoveToCart(product)}
                     className="btn btn-secondary btn-sm"

@@ -128,10 +128,10 @@ export const Checkout = () => {
                   </div>
                   <div className="summary-item-info">
                     <p className="summary-item-name">{item.product.name}</p>
-                    <p className="summary-item-price">${item.product.price.toFixed(2)}</p>
+                    <p className="summary-item-price">₹{item.product.price.toFixed(2)}</p>
                   </div>
                   <div className="summary-item-total">
-                    ${(item.product.price * item.quantity).toFixed(2)}
+                    ₹{(item.product.price * item.quantity).toFixed(2)}
                   </div>
                 </div>
               ))}
@@ -140,21 +140,21 @@ export const Checkout = () => {
             <div className="checkout-summary-totals">
               <div className="flex justify-between">
                 <span>Subtotal</span>
-                <span style={{ color: 'var(--gray-900)', fontWeight: 500 }}>${totalPrice.toFixed(2)}</span>
+                <span style={{ color: 'var(--gray-900)', fontWeight: 500 }}>₹{totalPrice.toFixed(2)}</span>
               </div>
               <div className="flex justify-between">
                 <span>Shipping</span>
-                <span style={{ color: 'var(--gray-900)', fontWeight: 500 }}>{shipping === 0 ? 'Free' : `$${shipping.toFixed(2)}`}</span>
+                <span style={{ color: 'var(--gray-900)', fontWeight: 500 }}>{shipping === 0 ? 'Free' : `₹${shipping.toFixed(2)}`}</span>
               </div>
               <div className="flex justify-between">
                 <span>Estimated Taxes</span>
-                <span style={{ color: 'var(--gray-900)', fontWeight: 500 }}>${tax.toFixed(2)}</span>
+                <span style={{ color: 'var(--gray-900)', fontWeight: 500 }}>₹{tax.toFixed(2)}</span>
               </div>
             </div>
 
             <div className="checkout-total-row">
               <span className="checkout-total-label">Total</span>
-              <span className="checkout-total-value">${grandTotal.toFixed(2)}</span>
+              <span className="checkout-total-value">₹{grandTotal.toFixed(2)}</span>
             </div>
             
             <div className="secured-checkout-msg">

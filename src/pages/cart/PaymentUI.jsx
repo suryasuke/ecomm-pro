@@ -138,7 +138,7 @@ export const PaymentUI = () => {
         {/* Payment Total Highlight */}
         <div className="amount-display">
           <p className="amount-label">Amount to Pay</p>
-          <p className="amount-value">${totalAmount.toFixed(2)}</p>
+          <p className="amount-value">₹{totalAmount.toFixed(2)}</p>
         </div>
 
         <div className="payment-form-body">
@@ -276,7 +276,7 @@ export const PaymentUI = () => {
               className="pay-btn"
             >
               <Lock className="w-5 h-5" />
-              {isProcessing ? 'Processing Payment...' : `Pay $${totalAmount.toFixed(2)}`}
+              {isProcessing ? 'Processing Payment...' : `Pay ₹${totalAmount.toFixed(2)}`}
             </button>
             <p className="secured-footer">
               <Lock className="w-3 h-3" /> Payments are secure and encrypted

@@ -94,14 +94,39 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem('ecommerce_user', JSON.stringify(updatedUser));
   };
 
+  const updateProfile = async (updates) => {
+    try {
+      const response = await fetch(`${API_URL}/profile/update`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: user.email, ...updates })
+      });
+
+      if (response.ok) {
+        const updatedUser = await response.json();
+        setUser(updatedUser);
+        localStorage.setItem('ecommerce_user', JSON.stringify(updatedUser));
+        return updatedUser;
+      } else {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to update profile');
+      }
+    } catch (error) {
+      console.error('Update profile error:', error);
+      throw error;
+    }
+  };
+
   const value = {
     user,
+    setUser, // Exporting setUser for direct updates (like image upload)
     isAuthenticated: !!user,
     isAdmin: user?.role === 'admin',
     loading,
     login,
     register,
     logout,
+    updateProfile,
     addPaymentMethod,
     removePaymentMethod
   };
