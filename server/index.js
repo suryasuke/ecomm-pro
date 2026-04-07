@@ -232,14 +232,14 @@ app.post('/api/forgot-password', async (req, res) => {
             return res.status(404).json({ message: "User not found with this email" });
         }
 
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
-    resetCodes[email] = { code, expires: Date.now() + 600000 };
+        const code = Math.floor(100000 + Math.random() * 900000).toString();
+        resetCodes[email] = { code, expires: Date.now() + 600000 };
 
-    const mailOptions = {
-        from: `"Store Support" <${process.env.GMAIL_USER}>`,
-        to: email,
-        subject: "Your Password Reset Code",
-        html: `
+        const mailOptions = {
+            from: `"Store Support" <${process.env.GMAIL_USER}>`,
+            to: email,
+            subject: "Your Password Reset Code",
+            html: `
             <div style="font-family: Arial, sans-serif; max-width: 500px; padding: 20px; border: 1px solid #eee;">
                 <h2 style="color: #dc2626; margin-bottom: 20px;">Secure Verification</h2>
                 <p style="color: #334155; font-size: 16px;">Hello, <strong>${user.name}</strong>,</p>
@@ -254,15 +254,15 @@ app.post('/api/forgot-password', async (req, res) => {
                 </p>
             </div>
         `
-    };
+        };
 
-    try {
-        await transporter.sendMail(mailOptions);
-        res.json({ message: "Verification code sent to email" });
-    } catch (error) {
-        console.error("Mailing error:", error);
-        res.status(500).json({ message: "Failed to send email" });
-    }
+        try {
+            await transporter.sendMail(mailOptions);
+            res.json({ message: "Verification code sent to email" });
+        } catch (error) {
+            console.error("Mailing error:", error);
+            res.status(500).json({ message: "Failed to send email" });
+        }
     } catch (error) {
         console.error("Forgot password error:", error);
         res.status(500).json({ message: "Internal server error" });
@@ -285,7 +285,7 @@ app.post('/api/reset-password', async (req, res) => {
 
         user.password = newPassword;
         await user.save();
-        
+
         delete resetCodes[email];
         res.json({ message: "Password updated successfully" });
     } catch (error) {
@@ -297,7 +297,7 @@ app.post('/api/chat', async (req, res) => {
     const { message, history } = req.body;
     try {
         const products = await Product.find({});
-        const productsContext = products.map(p => 
+        const productsContext = products.map(p =>
             `${p.name} (${p.category}): $${p.price}. ${p.description.slice(0, 50)}...`
         ).join('\n');
 
@@ -313,44 +313,44 @@ app.post('/api/chat', async (req, res) => {
 
         if (!process.env.GEMINI_API_KEY) {
             console.log("◇ GEMINI_API_KEY missing - Using Mock AI response");
-            return res.json({ 
-                response: "I'm currently in 'Demo Mode' because the API key isn't set, but I can see our " + products.length + " products! How can I help you navigate STORE. today?" 
+            return res.json({
+                response: "I'm currently in 'Demo Mode' because the API key isn't set, but I can see our " + products.length + " products! How can I help you navigate STORE. today?"
             });
         }
 
-    try {
-        const model = 'gemini-3.1-flash-live-preview';
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`;
-        
-        const response = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                contents: [
-                    { role: 'user', parts: [{ text: systemPrompt }] },
-                    ...history.map(msg => ({
-                        role: msg.role === 'user' ? 'user' : 'model',
-                        parts: [{ text: msg.text }]
-                    })),
-                    { role: 'user', parts: [{ text: message }] }
-                ]
-            })
-        });
+        try {
+            const model = 'gemini-2.0-flash';
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`;
 
-        const result = await response.json();
-        
-        if (!response.ok) {
-            console.error(`✘ Gemini API Error (${response.status}):`, JSON.stringify(result, null, 2));
-            throw new Error(`Gemini API returned ${response.status}`);
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [
+                        { role: 'user', parts: [{ text: systemPrompt }] },
+                        ...history.map(msg => ({
+                            role: msg.role === 'user' ? 'user' : 'model',
+                            parts: [{ text: msg.text }]
+                        })),
+                        { role: 'user', parts: [{ text: message }] }
+                    ]
+                })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                console.error(`✘ Gemini API Error (${response.status}):`, JSON.stringify(result, null, 2));
+                throw new Error(`Gemini API returned ${response.status}`);
+            }
+
+            const aiResponse = result.candidates?.[0]?.content?.parts?.[0]?.text || "I'm sorry, I couldn't process that. Can you try again?";
+            console.log("✔ AI Response Received");
+            res.json({ response: aiResponse });
+        } catch (error) {
+            console.error("✘ AI Chat Internal Error:", error.message);
+            res.status(500).json({ response: "I'm having trouble connecting to the AI right now. Please check your API key in .env!" });
         }
-
-        const aiResponse = result.candidates?.[0]?.content?.parts?.[0]?.text || "I'm sorry, I couldn't process that. Can you try again?";
-        console.log("✔ AI Response Received");
-        res.json({ response: aiResponse });
-    } catch (error) {
-        console.error("✘ AI Chat Internal Error:", error.message);
-        res.status(500).json({ response: "I'm having trouble connecting to the AI right now. Please check your API key in .env!" });
-    }
     } catch (error) {
         console.error("Chat route error:", error);
         res.status(500).json({ response: "Internal server error" });
