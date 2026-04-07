@@ -65,7 +65,7 @@ export const AdminUsers = () => {
             <thead>
               <tr>
                 <th>Name</th>
-                <th>Email</th>
+                <th className="hidden-mobile">Email</th>
                 <th>Role</th>
                 <th>Status</th>
                 <th style={{ textAlign: 'right' }}>Actions</th>
@@ -82,7 +82,7 @@ export const AdminUsers = () => {
                       <span className="product-name">{user.name}</span>
                     </div>
                   </td>
-                  <td style={{ color: 'var(--gray-500)' }}>{user.email}</td>
+                  <td className="hidden-mobile" style={{ color: 'var(--gray-500)' }}>{user.email}</td>
                   <td>
                     <span className={`admin-badge ${user.role.toLowerCase() === 'admin' ? 'purple' : ''}`}>
                       {user.role}

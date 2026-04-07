@@ -16,24 +16,40 @@
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: 0.875rem;
+  font-size: 0.75rem;
   color: var(--gray-600);
+}
+
+@media (min-width: 768px) {
+  .admin-table {
+    font-size: 0.875rem;
+  }
 }
 
 .admin-table th {
   background-color: var(--gray-50);
   color: var(--gray-900);
   text-transform: uppercase;
-  font-size: 0.75rem;
+  font-size: 0.65rem;
   font-weight: 700;
   letter-spacing: 0.05em;
-  padding: var(--space-4) var(--space-6);
+  padding: var(--space-3) var(--space-3);
   border-bottom: 1px solid var(--gray-100);
 }
 
 .admin-table td {
-  padding: var(--space-4) var(--space-6);
+  padding: var(--space-3) var(--space-3);
   border-bottom: 1px solid var(--gray-100);
+}
+
+@media (min-width: 768px) {
+  .admin-table th {
+    font-size: 0.75rem;
+    padding: var(--space-4) var(--space-6);
+  }
+  .admin-table td {
+    padding: var(--space-4) var(--space-6);
+  }
 }
 
 .admin-table tr:hover {
@@ -48,16 +64,29 @@
 }
 
 .product-thumb {
-  width: 3rem;
-  height: 3rem;
+  width: 2.5rem;
+  height: 2.5rem;
   border-radius: var(--radius-md);
   object-fit: cover;
   border: 1px solid var(--gray-200);
+  flex-shrink: 0;
+}
+
+@media (min-width: 768px) {
+  .product-thumb {
+    width: 3rem;
+    height: 3rem;
+  }
 }
 
 .product-name {
   font-weight: 500;
   color: var(--gray-900);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .user-avatar-sm {

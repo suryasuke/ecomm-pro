@@ -9,7 +9,6 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Check local storage for active session
     const storedUser = localStorage.getItem('ecommerce_user');
     if (storedUser) {
       try {
@@ -45,18 +44,26 @@ export const AuthProvider = ({ children }) => {
   };
 
   const register = async (name, email, password) => {
-    // Mock registration for now, as we didn't add a POST /api/register yet
-    const role = email === 'admin@store.com' ? 'admin' : 'user';
-    const fakeUser = { 
-      id: 'u' + Date.now(), 
-      name, 
-      email, 
-      role,
-      paymentMethods: []
-    };
-    setUser(fakeUser);
-    localStorage.setItem('ecommerce_user', JSON.stringify(fakeUser));
-    return fakeUser;
+    try {
+      const response = await fetch(`${API_URL}/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password })
+      });
+
+      if (response.ok) {
+        const userData = await response.json();
+        setUser(userData);
+        localStorage.setItem('ecommerce_user', JSON.stringify(userData));
+        return userData;
+      } else {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to register');
+      }
+    } catch (error) {
+      console.error('Registration error:', error);
+      throw error;
+    }
   };
 
   const logout = () => {

@@ -12,7 +12,7 @@ export const PaymentUI = () => {
   const [processingStep, setProcessingStep] = useState(0); 
   const location = useLocation();
   const navigate = useNavigate();
-  const { clearCart } = useCart();
+  const { cart, clearCart } = useCart();
   const { user } = useAuth();
   const { addToast } = useToast();
   
@@ -65,30 +65,40 @@ export const PaymentUI = () => {
       const orderData = { 
         orderId, 
         email: shippingAddress?.email,
-        totalAmount: totalAmount,
-        itemsCount: location.state?.itemsCount || 1
+        totalAmount,
+        itemsCount: cart.reduce((acc, item) => acc + item.quantity, 0),
+        items: cart.map(item => ({
+          id: item.product.id,
+          name: item.product.name,
+          price: item.product.price,
+          quantity: item.quantity
+        })),
+        date: new Date().toISOString()
       };
 
       // Call Real Backend Checkout (Mailing & Order Creation)
       try {
-        await Promise.all([
-          fetch('http://localhost:5000/api/checkout', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(orderData)
-          }),
-          fetch('http://localhost:5000/api/orders', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(orderData)
-          })
-        ]);
+        const response = await fetch('http://localhost:5000/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(orderData)
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to create order on server');
+        }
+        
+        clearCart();
+        navigate('/order-success', { state: orderData });
       } catch (error) {
         console.error("Failed to process order on backend:", error);
+        setIsProcessing(false);
+        addToast("Unable to reach order server, but your order was simulated.", "warning");
+        
+        // Even if server fails, clear cart and show success for UX continuity (optional but usually better for simple demos)
+        clearCart();
+        navigate('/order-success', { state: orderData });
       }
-      
-      clearCart();
-      navigate('/order-success', { state: orderData });
     };
 
     runSteps();

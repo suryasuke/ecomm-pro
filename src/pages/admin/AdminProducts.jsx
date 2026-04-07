@@ -65,7 +65,7 @@ export const AdminProducts = () => {
             <thead>
               <tr>
                 <th>Product</th>
-                <th>Category</th>
+                <th className="hidden-mobile">Category</th>
                 <th>Price</th>
                 <th>Stock</th>
                 <th style={{ textAlign: 'right' }}>Actions</th>
@@ -80,7 +80,7 @@ export const AdminProducts = () => {
                       <span className="product-name">{product.name}</span>
                     </div>
                   </td>
-                  <td>
+                  <td className="hidden-mobile">
                     <span className="admin-badge">
                       {product.category}
                     </span>

@@ -404,32 +404,170 @@ const UserOrders = ({ email }) => {
     );
   }
 
+  const getStatusClass = (status) => {
+    switch (status?.toLowerCase()) {
+      case 'completed': return 'completed';
+      case 'pending': return 'pending';
+      case 'shipped': return 'shipped';
+      case 'cancelled': return 'cancelled';
+      default: return 'completed';
+    }
+  };
+
+  const handleDownloadReceipt = (order) => {
+    const receiptWindow = window.open('', '_blank', 'width=800,height=900');
+    
+    const itemsHtml = order.items ? order.items.map(item => `
+      <tr>
+        <td style="padding: 12px 0; border-bottom: 1px solid #eee;">
+          <div style="font-weight: 600; color: #111;">${item.name}</div>
+          <div style="font-size: 12px; color: #666;">ID: ${item.id}</div>
+        </td>
+        <td style="padding: 12px 0; border-bottom: 1px solid #eee; text-align: center;">${item.quantity}</td>
+        <td style="padding: 12px 0; border-bottom: 1px solid #eee; text-align: right;">$${item.price.toFixed(2)}</td>
+        <td style="padding: 12px 0; border-bottom: 1px solid #eee; text-align: right; font-weight: 600;">$${(item.price * item.quantity).toFixed(2)}</td>
+      </tr>
+    `).join('') : `
+      <tr>
+        <td style="padding: 20px 0; border-bottom: 1px solid #eee;">Order Package Summary</td>
+        <td style="padding: 20px 0; border-bottom: 1px solid #eee; text-align: center;">${order.itemsCount || 1}</td>
+        <td style="padding: 20px 0; border-bottom: 1px solid #eee; text-align: right;">-</td>
+        <td style="padding: 20px 0; border-bottom: 1px solid #eee; text-align: right; font-weight: 600;">$${order.totalAmount.toFixed(2)}</td>
+      </tr>
+    `;
+
+    receiptWindow.document.write(`
+      <html>
+        <head>
+          <title>Receipt - ${order.id}</title>
+          <style>
+            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+            body { font-family: 'Inter', sans-serif; color: #333; line-height: 1.5; padding: 40px; }
+            .receipt-container { max-width: 700px; margin: auto; }
+            .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 40px; }
+            .logo { font-size: 24px; font-weight: 800; color: #dc2626; letter-spacing: -1px; }
+            .receipt-title { font-size: 32px; font-weight: 700; color: #111; margin: 0; }
+            .meta-section { display: flex; justify-content: space-between; margin-bottom: 40px; font-size: 14px; }
+            .meta-label { color: #666; text-transform: uppercase; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; margin-bottom: 4px; }
+            .meta-value { font-weight: 600; color: #111; }
+            table { width: 100%; border-collapse: collapse; margin-bottom: 40px; }
+            th { text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #666; border-bottom: 2px solid #111; padding-bottom: 8px; }
+            .totals { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+            .total-row { display: flex; gap: 40px; font-size: 16px; }
+            .grand-total { font-size: 24px; font-weight: 800; color: #dc2626; border-top: 2px solid #eee; padding-top: 8px; margin-top: 8px; }
+            .footer { margin-top: 60px; text-align: center; font-size: 12px; color: #999; border-top: 1px solid #eee; padding-top: 20px; }
+            @media print { .no-print { display: none; } body { padding: 0; } }
+            .print-btn { background: #dc2626; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 700; cursor: pointer; margin-bottom: 20px; }
+          </style>
+        </head>
+        <body>
+          <div class="receipt-container">
+            <button class="no-print print-btn" onclick="window.print()">Print / Save as PDF</button>
+            <div class="header">
+              <div>
+                <div class="logo">STORE.</div>
+                <div style="font-size: 14px; color: #666;">Modern E-Commerce Experience</div>
+              </div>
+              <h1 class="receipt-title">RECEIPT</h1>
+            </div>
+
+            <div class="meta-section">
+              <div>
+                <div class="meta-label">Billed To</div>
+                <div class="meta-value">${email}</div>
+              </div>
+              <div style="text-align: right;">
+                <div class="meta-label">Order Details</div>
+                <div class="meta-value">ID: ${order.id}</div>
+                <div class="meta-value">Date: ${new Date(order.date).toLocaleDateString()}</div>
+              </div>
+            </div>
+
+            <table>
+              <thead>
+                <tr>
+                  <th>Description</th>
+                  <th style="text-align: center;">Qty</th>
+                  <th style="text-align: right;">Price</th>
+                  <th style="text-align: right;">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${itemsHtml}
+              </tbody>
+            </table>
+
+            <div class="totals">
+              <div class="total-row">
+                <span style="color: #666;">Subtotal</span>
+                <span style="font-weight: 600;">$${order.totalAmount.toFixed(2)}</span>
+              </div>
+              <div class="total-row">
+                <span style="color: #666;">Shipping</span>
+                <span style="font-weight: 600;">$0.00</span>
+              </div>
+              <div class="total-row grand-total">
+                <span>Total Amount Paid</span>
+                <span>$${order.totalAmount.toFixed(2)}</span>
+              </div>
+            </div>
+
+            <div class="footer">
+              <p>Thank you for shopping with STORE. We appreciate your business!</p>
+              <p>If you have any questions about this receipt, please contact support@store.com</p>
+            </div>
+          </div>
+        </body>
+      </html>
+    `);
+    receiptWindow.document.close();
+  };
+
   return (
     <div className="orders-list">
       {orders.map((order) => (
-        <div key={order.id} className="order-item-card">
+        <div key={order.id} className={`order-item-card ${getStatusClass(order.status)}`}>
           <div className="order-item-header">
-            <div className="order-meta">
-              <span className="order-label">Order ID: <span className="font-mono text-gray-900">{order.id}</span></span>
-              <div className="order-date-group flex items-center gap-1 text-xs text-gray-400 mt-1">
-                <Calendar className="w-3 h-3" />
-                <span>{new Date(order.date).toLocaleDateString()}</span>
-              </div>
+            <div className="order-id-badge">
+              #{order.id}
             </div>
             <div className={`order-status-badge ${order.status?.toLowerCase() === 'completed' ? 'status-completed' : 'status-pending'}`}>
-              <CheckCircle2 className="w-3 h-3" />
+              {order.status?.toLowerCase() === 'completed' ? <CheckCircle2 className="w-3 h-3" /> : <Loader2 className="w-3 h-3 animate-spin" />}
               {order.status || 'Completed'}
             </div>
           </div>
-          <div className="order-item-footer">
-            <div className="order-stats">
-              <div className="stat-group">
-                <span className="stat-label text-xs uppercase tracking-wider text-gray-400">Total Paid</span>
-                <span className="stat-value text-lg font-bold text-primary">${order.totalAmount?.toFixed(2) || '0.00'}</span>
+          
+          <div className="order-metrics-grid">
+            <div className="metric-item">
+              <span className="metric-label">Order Placed</span>
+              <div className="flex items-center gap-1.5 metric-value" style={{ fontSize: '0.875rem', fontWeight: 600 }}>
+                <Calendar className="w-3.5 h-3.5 text-gray-400" />
+                {new Date(order.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
               </div>
             </div>
-            <button className="btn-view-details flex items-center gap-1">
-              Receipt <ExternalLink className="w-3 h-3" />
+
+            <div className="metric-item">
+              <span className="metric-label">Items</span>
+              <div className="flex items-center gap-1.5 metric-value">
+                <Package className="w-4 h-4 text-gray-400" />
+                {order.itemsCount || 1}
+              </div>
+            </div>
+
+            <div className="metric-item" style={{ textAlign: 'right' }}>
+              <span className="metric-label">Total Paid</span>
+              <div className="metric-value highlight">
+                ${order.totalAmount?.toFixed(2) || '0.00'}
+              </div>
+            </div>
+          </div>
+
+          <div className="order-item-footer">
+            <button 
+              onClick={() => handleDownloadReceipt(order)}
+              className="btn-view-details"
+            >
+              View Receipt <ExternalLink className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>

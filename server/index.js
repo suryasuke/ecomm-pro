@@ -3,15 +3,29 @@ import cors from 'cors';
 import bodyParser from 'body-parser';
 import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
-import fs from 'fs-extra';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import mongoose from 'mongoose';
+import Product from './models/Product.js';
+import User from './models/User.js';
+import Order from './models/Order.js';
 
 dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DATA_FILE = path.join(__dirname, 'data.json');
+
+mongoose.connect(process.env.MONGODB_URI)
+    .then(() => console.log('✔ Connected to MongoDB'))
+    .catch(err => console.error('✘ MongoDB Connection Error:', err));
+
+process.on('unhandledRejection', (reason, promise) => {
+    console.error('✘ Unhandled Rejection at:', promise, 'reason:', reason);
+});
+
+process.on('uncaughtException', (err) => {
+    console.error('✘ Uncaught Exception:', err);
+});
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -19,153 +33,207 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(bodyParser.json());
 
-// Helper to read data
-const readData = async () => {
-    try {
-        const data = await fs.readJson(DATA_FILE);
-        return data;
-    } catch (error) {
-        console.error("Error reading data file:", error);
-        return { products: [], users: [] };
+const transporter = nodemailer.createTransport({
+    host: 'smtp.gmail.com',
+    port: 465,
+    secure: true,
+    auth: {
+        user: process.env.GMAIL_USER,
+        pass: process.env.GMAIL_PASS
     }
-};
+});
 
-// Helper to write data
-const writeData = async (data) => {
-    try {
-        await fs.writeJson(DATA_FILE, data, { spaces: 2 });
-    } catch (error) {
-        console.error("Error writing data file:", error);
-    }
-};
-
-// --- API Endpoints ---
-
-// 1. Products - Get/Search
 app.get('/api/products', async (req, res) => {
     const { q } = req.query;
-    const data = await readData();
-    let products = data.products;
-
-    if (q) {
-        const query = q.toLowerCase();
-        products = products.filter(p => 
-            p.name.toLowerCase().includes(query) || 
-            p.category.toLowerCase().includes(query) ||
-            p.description.toLowerCase().includes(query)
-        );
+    try {
+        let query = {};
+        if (q) {
+            const searchRegex = new RegExp(q, 'i');
+            query = {
+                $or: [
+                    { name: searchRegex },
+                    { category: searchRegex },
+                    { description: searchRegex }
+                ]
+            };
+        }
+        const products = await Product.find(query);
+        res.json(products);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
     }
-    res.json(products);
 });
 
-// 2. Products - Add (Admin)
 app.post('/api/products', async (req, res) => {
-    const data = await readData();
-    const newProduct = {
-        ...req.body,
-        id: 'p' + Date.now(),
-        rating: req.body.rating || 0,
-        reviews: req.body.reviews || 0
-    };
-    data.products.push(newProduct);
-    await writeData(data);
-    res.status(201).json(newProduct);
+    try {
+        const newProduct = new Product({
+            ...req.body,
+            id: 'p' + Date.now(),
+            rating: req.body.rating || 0,
+            reviews: req.body.reviews || 0
+        });
+        await newProduct.save();
+        res.status(201).json(newProduct);
+    } catch (error) {
+        res.status(400).json({ message: error.message });
+    }
 });
 
-// 3. Products - Delete (Admin)
 app.delete('/api/products/:id', async (req, res) => {
     const { id } = req.params;
-    const data = await readData();
-    const initialLength = data.products.length;
-    data.products = data.products.filter(p => p.id !== id);
-    
-    if (data.products.length === initialLength) {
-        return res.status(404).json({ message: "Product not found" });
+    try {
+        const deletedProduct = await Product.findOneAndDelete({ id });
+        if (!deletedProduct) {
+            return res.status(404).json({ message: "Product not found" });
+        }
+        res.json({ message: "Product deleted successfully" });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
     }
-    
-    await writeData(data);
-    res.json({ message: "Product deleted successfully" });
 });
 
-// 4. Users - Get all (Admin)
 app.get('/api/users', async (req, res) => {
-    const data = await readData();
-    // Exclude passwords in production, but for this demo, we'll keep it simple
-    res.json(data.users);
+    try {
+        const users = await User.find({}, '-password');
+        res.json(users);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
 });
 
-// 5. Users - Delete (Admin)
 app.delete('/api/users/:id', async (req, res) => {
     const { id } = req.params;
-    const data = await readData();
-    data.users = data.users.filter(u => u.id !== id);
-    await writeData(data);
-    res.json({ message: "User deleted successfully" });
+    try {
+        await User.findOneAndDelete({ id });
+        res.json({ message: "User deleted successfully" });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
 });
 
-// 6. Auth - Login
+app.post('/api/register', async (req, res) => {
+    const { name, email, password } = req.body;
+    try {
+        const existingUser = await User.findOne({ email });
+        if (existingUser) {
+            return res.status(400).json({ message: "User already exists with this email" });
+        }
+
+        const newUser = new User({
+            id: 'u' + Date.now(),
+            name,
+            email,
+            password,
+            role: email === 'admin@store.com' ? 'admin' : 'user',
+            status: 'Active',
+            paymentMethods: []
+        });
+
+        await newUser.save();
+        const { password: _, ...userWithoutPassword } = newUser.toObject();
+        res.status(201).json(userWithoutPassword);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
 app.post('/api/login', async (req, res) => {
     const { email, password } = req.body;
-    const data = await readData();
-    const user = data.users.find(u => u.email === email && u.password === password);
-    
-    if (user) {
-        const { password, ...userWithoutPassword } = user;
-        res.json(userWithoutPassword);
-    } else {
-        res.status(401).json({ message: "Invalid credentials" });
+    try {
+        const user = await User.findOne({ email, password });
+        if (user) {
+            const { password, ...userWithoutPassword } = user.toObject();
+            res.json(userWithoutPassword);
+        } else {
+            res.status(401).json({ message: "Invalid credentials" });
+        }
+    } catch (error) {
+        res.status(500).json({ message: error.message });
     }
 });
 
-// 8. Orders - Create
 app.post('/api/orders', async (req, res) => {
-    const data = await readData();
-    const newOrder = {
-        ...req.body,
-        id: req.body.orderId || 'ORD-' + Date.now(),
-        date: new Date().toISOString(),
-        status: 'Completed' // Set as requested
-    };
-    data.orders.push(newOrder);
-    await writeData(data);
-    res.status(201).json(newOrder);
+    try {
+        const newOrder = new Order({
+            ...req.body,
+            orderId: req.body.orderId || 'ORD-' + Date.now(),
+            date: new Date().toISOString(),
+            status: 'Completed'
+        });
+        await newOrder.save();
+
+        const mailOptions = {
+            from: `"STORE." <${process.env.GMAIL_USER}>`,
+            to: newOrder.email,
+            subject: `Order Confirmation - ${newOrder.orderId}`,
+            html: `
+                <div style="font-family: 'Arial', sans-serif; max-width: 600px; margin: 0 auto; color: #1e293b; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+                    <div style="background: #1e293b; padding: 30px; text-align: center; color: white;">
+                        <h1 style="margin: 0; font-size: 28px; letter-spacing: 2px;">STORE.</h1>
+                        <p style="margin: 10px 0 0; opacity: 0.8;">Order Confirmation</p>
+                    </div>
+                    <div style="padding: 40px;">
+                        <h2 style="color: #0f172a; margin-top: 0;">Thank you for your order!</h2>
+                        <p>Hi there,</p>
+                        <p>We've received your order and are getting it ready for shipment. Here are the details:</p>
+                        
+                        <div style="background: #f8fafc; border-radius: 8px; padding: 20px; margin: 30px 0;">
+                            <p style="margin: 0; font-size: 14px; color: #64748b;">Order Number</p>
+                            <p style="margin: 5px 0 15px; font-weight: 600; font-size: 18px; color: #dc2626;">${newOrder.orderId}</p>
+                            
+                            <div style="border-top: 1px solid #e2e8f0; padding-top: 15px;">
+                                <p style="margin: 0; font-size: 14px; color: #64748b;">Total Amount: <span style="color: #0f172a; font-weight: 600;">$${newOrder.totalAmount}</span></p>
+                                <p style="margin: 5px 0 0; font-size: 14px; color: #64748b;">Items: <span style="color: #0f172a; font-weight: 600;">${newOrder.itemsCount} Items</span></p>
+                            </div>
+                        </div>
+
+                        <p>We'll send you another email as soon as your order ships. In the meantime, you can track your order status in your profile.</p>
+                        
+                        <div style="text-align: center; margin-top: 40px;">
+                            <a href="http://localhost:5173/profile" style="background: #dc2626; color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block;">View Order History</a>
+                        </div>
+                    </div>
+                    <div style="background: #f1f5f9; padding: 20px; text-align: center; font-size: 12px; color: #94a3b8;">
+                        <p style="margin: 0;">&copy; 2026 STORE. All rights reserved.</p>
+                    </div>
+                </div>
+            `
+        };
+
+        transporter.sendMail(mailOptions).catch(err => console.error("✘ Order Email Failed:", err));
+
+        res.status(201).json(newOrder);
+    } catch (error) {
+        res.status(400).json({ message: error.message });
+    }
 });
 
-// 9. Orders - Get by User Email
 app.get('/api/orders', async (req, res) => {
     const { email } = req.query;
-    const data = await readData();
-    let orders = data.orders;
-
-    if (email) {
-        orders = orders.filter(o => o.email === email);
+    try {
+        let query = {};
+        if (email) {
+            query = { email };
+        }
+        const orders = await Order.find(query);
+        res.json(orders);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
     }
-    res.json(orders);
 });
 
-// In-memory store for reset codes (temporary)
 const resetCodes = {};
 
-// 10. Forgot Password - Send Code
 app.post('/api/forgot-password', async (req, res) => {
     const { email } = req.body;
-    const data = await readData();
-    const user = data.users.find(u => u.email === email);
-
-    if (!user) {
-        return res.status(404).json({ message: "User not found with this email" });
-    }
-
-    const code = Math.floor(100000 + Math.random() * 900000).toString(); // 6-digit code
-    resetCodes[email] = { code, expires: Date.now() + 600000 }; // 10 min expiry
-
-    const transporter = nodemailer.createTransport({
-        service: 'gmail',
-        auth: {
-            user: process.env.GMAIL_USER,
-            pass: process.env.GMAIL_PASS
+    try {
+        const user = await User.findOne({ email });
+        if (!user) {
+            return res.status(404).json({ message: "User not found with this email" });
         }
-    });
+
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    resetCodes[email] = { code, expires: Date.now() + 600000 };
 
     const mailOptions = {
         from: `"Store Support" <${process.env.GMAIL_USER}>`,
@@ -195,9 +263,12 @@ app.post('/api/forgot-password', async (req, res) => {
         console.error("Mailing error:", error);
         res.status(500).json({ message: "Failed to send email" });
     }
+    } catch (error) {
+        console.error("Forgot password error:", error);
+        res.status(500).json({ message: "Internal server error" });
+    }
 });
 
-// 11. Forgot Password - Reset
 app.post('/api/reset-password', async (req, res) => {
     const { email, code, newPassword } = req.body;
     const record = resetCodes[email];
@@ -206,85 +277,88 @@ app.post('/api/reset-password', async (req, res) => {
         return res.status(400).json({ message: "Invalid or expired verification code" });
     }
 
-    const data = await readData();
-    const userIndex = data.users.findIndex(u => u.email === email);
+    try {
+        const user = await User.findOne({ email });
+        if (!user) {
+            return res.status(404).json({ message: "User not found" });
+        }
 
-    if (userIndex === -1) {
-        return res.status(404).json({ message: "User not found" });
+        user.password = newPassword;
+        await user.save();
+        
+        delete resetCodes[email];
+        res.json({ message: "Password updated successfully" });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
     }
-
-    data.users[userIndex].password = newPassword;
-    await writeData(data);
-    
-    delete resetCodes[email]; // Cleanup
-    res.json({ message: "Password updated successfully" });
 });
 
-// 7. Checkout - Payment & Email
-app.post('/api/checkout', async (req, res) => {
-    const { email, orderId, totalAmount, itemsCount } = req.body;
+app.post('/api/chat', async (req, res) => {
+    const { message, history } = req.body;
+    try {
+        const products = await Product.find({});
+        const productsContext = products.map(p => 
+            `${p.name} (${p.category}): $${p.price}. ${p.description.slice(0, 50)}...`
+        ).join('\n');
 
-    // Nodemailer Transporter
-    const transporter = nodemailer.createTransport({
-        service: 'gmail',
-        auth: {
-            user: process.env.GMAIL_USER,
-            pass: process.env.GMAIL_PASS
+        const systemPrompt = `You are the AI Assistant for "STORE.", a modern e-commerce platform. 
+        Use the following product list to help users. If they ask about a product we have, give details. 
+        If we don't have it, suggest something similar or say we don't carry it.
+        Keep answers concise, professional, and friendly.
+        
+        Current Products:
+        ${productsContext}
+        
+        Store Info: We offer free shipping over $50, 30-day returns, and 24/7 support.`;
+
+        if (!process.env.GEMINI_API_KEY) {
+            console.log("◇ GEMINI_API_KEY missing - Using Mock AI response");
+            return res.json({ 
+                response: "I'm currently in 'Demo Mode' because the API key isn't set, but I can see our " + products.length + " products! How can I help you navigate STORE. today?" 
+            });
         }
-    });
-
-    const mailOptions = {
-        from: `"STORE. Confirmation" <${process.env.GMAIL_USER}>`,
-        to: email,
-        subject: `Order Confirmation - ${orderId}`,
-        html: `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
-                <h2 style="color: #dc2626; text-align: center;">Payment Successful!</h2>
-                <p>Hello,</p>
-                <p>Thank you for your purchase. We've received your order and are getting it ready to ship.</p>
-                
-                <div style="background-color: #f9f9f9; padding: 15px; border-radius: 8px; margin: 20px 0;">
-                    <p><strong>Order ID:</strong> ${orderId}</p>
-                    <p><strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p>
-                    <p><strong>Items:</strong> ${itemsCount}</p>
-                </div>
-
-                <p>You can track your order status in your profile dashboard.</p>
-                
-                <hr style="border: 0; border-top: 1px solid #eee; margin: 30px 0;">
-                <p style="font-size: 12px; color: #888; text-align: center;">
-                    This is an automated receipt. If you have any questions, please contact our support team.
-                </p>
-            </div>
-        `
-    };
 
     try {
-        await transporter.sendMail(mailOptions);
-        res.json({ success: true, message: "Email sent" });
+        const model = 'gemini-3.1-flash-live-preview';
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`;
+        
+        const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                contents: [
+                    { role: 'user', parts: [{ text: systemPrompt }] },
+                    ...history.map(msg => ({
+                        role: msg.role === 'user' ? 'user' : 'model',
+                        parts: [{ text: msg.text }]
+                    })),
+                    { role: 'user', parts: [{ text: message }] }
+                ]
+            })
+        });
+
+        const result = await response.json();
+        
+        if (!response.ok) {
+            console.error(`✘ Gemini API Error (${response.status}):`, JSON.stringify(result, null, 2));
+            throw new Error(`Gemini API returned ${response.status}`);
+        }
+
+        const aiResponse = result.candidates?.[0]?.content?.parts?.[0]?.text || "I'm sorry, I couldn't process that. Can you try again?";
+        console.log("✔ AI Response Received");
+        res.json({ response: aiResponse });
     } catch (error) {
-        console.error("Error sending email:", error);
-        res.status(500).json({ success: false, message: "Failed to send email" });
+        console.error("✘ AI Chat Internal Error:", error.message);
+        res.status(500).json({ response: "I'm having trouble connecting to the AI right now. Please check your API key in .env!" });
+    }
+    } catch (error) {
+        console.error("Chat route error:", error);
+        res.status(500).json({ response: "Internal server error" });
     }
 });
 
 app.listen(PORT, async () => {
     console.log(`Server running on http://localhost:${PORT}`);
-    
-    const mailConfig = {
-        host: 'smtp.gmail.com',
-        port: 465,
-        secure: true,
-        auth: {
-            user: process.env.GMAIL_USER,
-            pass: process.env.GMAIL_PASS
-        }
-    };
-
-    console.log(`◇ SMTP Config: ${mailConfig.host}:${mailConfig.port} (User: ${mailConfig.auth.user})`);
-
-    const transporter = nodemailer.createTransport(mailConfig);
-
     try {
         await transporter.verify();
         console.log("✔ Ready to send emails (SMTP Verified)");

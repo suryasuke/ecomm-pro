@@ -94,24 +94,6 @@
       "status": "Active",
       "password": "Suryakee2002",
       "paymentMethods": []
-    },
-    {
-      "id": "u2",
-      "name": "John Doe",
-      "email": "john@example.com",
-      "role": "user",
-      "status": "Active",
-      "password": "password123",
-      "paymentMethods": []
-    },
-    {
-      "id": "u3",
-      "name": "Jane Smith",
-      "email": "jane@example.com",
-      "role": "user",
-      "status": "Inactive",
-      "password": "password123",
-      "paymentMethods": []
     }
   ],
   "orders": [
@@ -122,6 +104,24 @@
       "itemsCount": 1,
       "id": "ORD-698594",
       "date": "2026-04-02T08:47:22.495Z",
+      "status": "Completed"
+    },
+    {
+      "orderId": "ORD-506307",
+      "email": "suryaffa648@gmail.com",
+      "totalAmount": 259.1676,
+      "itemsCount": 1,
+      "id": "ORD-506307",
+      "date": "2026-04-02T12:19:54.082Z",
+      "status": "Completed"
+    },
+    {
+      "orderId": "ORD-576224",
+      "email": "suryaffa648@gmail.com",
+      "totalAmount": 43.79,
+      "itemsCount": 1,
+      "id": "ORD-576224",
+      "date": "2026-04-02T13:28:07.544Z",
       "status": "Completed"
     }
   ]

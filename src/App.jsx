@@ -41,6 +41,7 @@ import { Cart } from './pages/cart/Cart';
 import { Checkout } from './pages/cart/Checkout';
 import { PaymentUI } from './pages/cart/PaymentUI';
 import { OrderSuccess } from './pages/cart/OrderSuccess';
+import { AIChatBot } from './components/common/AIChatBot';
 
 const AnimatedRoutes = () => {
   const location = useLocation();
@@ -109,6 +110,7 @@ const AppRoutes = () => {
           <Navbar />
           <AnimatedRoutes />
           <Footer />
+          <AIChatBot />
         </div>
       } />
     </Routes>

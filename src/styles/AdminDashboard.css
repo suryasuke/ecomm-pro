@@ -1,15 +1,29 @@
 .admin-page-container {
-  padding: var(--space-8);
+  padding: var(--space-4);
   width: 100%;
   max-width: 1280px;
   margin: 0 auto;
 }
 
+@media (min-width: 768px) {
+  .admin-page-container {
+    padding: var(--space-8);
+  }
+}
+
 .page-header {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+  flex-direction: column;
+  gap: var(--space-4);
   margin-bottom: var(--space-8);
+}
+
+@media (min-width: 640px) {
+  .page-header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
 }
 
 .page-title {
